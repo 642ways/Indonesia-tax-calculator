@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slip Gaji — Payslip Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --paper:#FAF9F5;
+    --paper-2:#F1EFE6;
+    --line:#D8D3C4;
+    --teal:#0F6E63;
+    --teal-deep:#0A4F47;
+    --gold:#B4700A;
+    --gold-deep:#8A5507;
+    --slate:#4A5568;
+    --red:#B3261E;
+    --stamp-ink: rgba(27,42,74,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 80px;}
+
+  header.top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px; margin-bottom:22px;
+    flex-wrap:wrap; gap:10px;
+  }
+  header.top .brand{
+    font-family:'Fraunces',serif; font-weight:700; font-size:1.7rem; letter-spacing:-0.01em;
+  }
+  header.top .brand span{color:var(--teal);}
+  header.top .sub{
+    font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--slate);
+    text-transform:uppercase; letter-spacing:0.08em;
+  }
+
+  .method-toggle{
+    display:flex; gap:0; margin-bottom:26px; border:1.5px solid var(--ink); border-radius:8px; overflow:hidden;
+  }
+  .method-toggle button{
+    flex:1; padding:13px 10px; border:none; background:var(--paper);
+    font-family:'IBM Plex Mono',monospace; font-size:0.82rem; font-weight:600;
+    letter-spacing:0.03em; cursor:pointer; color:var(--ink); text-transform:uppercase;
+    transition:background .15s ease, color .15s ease;
+  }
+  .method-toggle button + button{border-left:1.5px solid var(--ink);}
+  .method-toggle button.active.gross{background:var(--teal); color:#fff;}
+  .method-toggle button.active.grossup{background:var(--gold); color:#fff;}
+  .method-toggle button .tag{display:block; font-size:0.62rem; font-weight:400; opacity:0.85; margin-top:2px; letter-spacing:0.02em;}
+
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:22px 20px; margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(27,42,74,0.04);
+  }
+  .card h2{
+    font-family:'Fraunces',serif; font-size:1rem; font-weight:600; margin:0 0 16px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card h2 .num{
+    font-family:'IBM Plex Mono',monospace; font-size:0.7rem; color:#fff; background:var(--ink);
+    width:20px;height:20px;border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block; font-size:0.78rem; font-weight:500; color:var(--slate); margin-bottom:5px;
+  }
+  .field .hint{font-size:0.7rem; color:#8A8578; margin-top:4px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media (max-width:520px){.row2{grid-template-columns:1fr;}}
+
+  input[type=number], input[type=text], select{
+    width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:6px;
+    font-family:'IBM Plex Mono',monospace; font-size:0.92rem; color:var(--ink);
+    background:var(--paper); transition:border-color .15s ease;
+  }
+  input[type=number]:focus, input[type=text]:focus, select:focus{
+    outline:none; border-color:var(--teal);
+  }
+  input[type=text]{text-align:right;}
+  select{cursor:pointer;}
+
+  .category-badge{
+    display:inline-block; margin-top:6px; font-family:'IBM Plex Mono',monospace;
+    font-size:0.72rem; padding:3px 9px; border-radius:20px; background:var(--paper-2);
+    border:1px solid var(--line); color:var(--slate);
+  }
+  .category-badge b{color:var(--ink);}
+
+  /* Payslip / receipt output */
+  .receipt{
+    background:#fff; border:1px solid var(--ink); border-radius:2px;
+    position:relative; padding:0; overflow:hidden;
+    box-shadow:0 4px 18px rgba(27,42,74,0.10);
+  }
+  .receipt .perf{
+    height:14px; width:100%;
+    background-image: radial-gradient(circle, var(--paper) 3px, transparent 3.5px);
+    background-size:16px 16px; background-position:0 -8px;
+    background-color:var(--ink);
+  }
+  .receipt-head{
+    background:var(--ink); color:#F4F1E8; padding:16px 22px 14px;
+  }
+  .receipt-head .title{font-family:'Fraunces',serif; font-size:1.1rem; font-weight:600;}
+  .receipt-head .method-stamp{
+    font-family:'IBM Plex Mono',monospace; font-size:0.68rem; text-transform:uppercase;
+    letter-spacing:0.1em; opacity:0.75; margin-top:3px;
+  }
+  .receipt-body{padding:18px 22px 8px;}
+  .line{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:'IBM Plex Mono',monospace; font-size:0.86rem; padding:7px 0;
+    border-bottom:1px dotted var(--line);
+  }
+  .line .lbl{color:var(--slate);}
+  .line .val{font-weight:500; color:var(--ink); white-space:nowrap;}
+  .line.deduct .val{color:var(--red);}
+  .line.add .val{color:var(--teal);}
+  .line.section{
+    border-bottom:none; padding-top:14px; padding-bottom:2px;
+    font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; color:#8A8578;
+  }
+  .line.total{
+    border-top:2px solid var(--ink); border-bottom:none; margin-top:6px; padding-top:12px;
+    font-size:1.05rem; font-weight:700;
+  }
+  .line.total .val{color:var(--teal-deep);}
+  .receipt.grossup .line.total .val{color:var(--gold-deep);}
+  .receipt-foot{
+    padding:14px 22px 20px; font-size:0.72rem; color:#8A8578; line-height:1.5;
+    font-family:'Inter',sans-serif;
+  }
+  .receipt-foot .allowance-note{
+    background:var(--paper-2); border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin-bottom:10px;
+    color:var(--gold-deep); font-weight:500;
+  }
+
+  .employer-toggle{
+    text-align:center; margin:16px 0 6px;
+  }
+  .employer-toggle button{
+    background:none; border:1px solid var(--line); border-radius:20px; padding:7px 16px;
+    font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--slate); cursor:pointer;
+  }
+  .employer-toggle button:hover{border-color:var(--ink); color:var(--ink);}
+  #employerBlock{display:none;}
+  #employerBlock.show{display:block;}
+
+  footer.disclaimer{
+    margin-top:26px; font-size:0.72rem; color:#8A8578; line-height:1.6;
+    border-top:1px solid var(--line); padding-top:14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="brand">Slip<span>Gaji</span> Calculator</div>
+      <div class="sub">Indonesia PPh 21 · TER · BPJS</div>
+    </div>
+    <div class="sub">PP 58/2023 · PP 35/2021</div>
+  </header>
+
+  <div class="method-toggle">
+    <button id="btnGross" class="active gross" onclick="setMethod('gross')">
+      Gross
+      <span class="tag">Employee bears PPh 21</span>
+    </button>
+    <button id="btnGrossup" class="grossup" onclick="setMethod('grossup')">
+      Gross-Up
+      <span class="tag">Company gives tax allowance</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">1</span>Employee &amp; Salary Inputs</h2>
+
+    <div class="field">
+      <label for="gross">Gross Monthly Income (Basic + regular allowances + OT)</label>
+      <input type="text" inputmode="numeric" id="gross" value="14.492.775" oninput="formatNumberInput(this)">
+      <div class="hint">Rp / month — before tax, before BPJS deduction</div>
+    </div>
+
+    <div class="field">
+      <label for="ptkp">PTKP Status</label>
+      <select id="ptkp" onchange="calc()">
+        <option value="TK/0">TK/0 — Single, 0 dependents</option>
+        <option value="TK/1">TK/1 — Single, 1 dependent</option>
+        <option value="TK/2">TK/2 — Single, 2 dependents</option>
+        <option value="TK/3">TK/3 — Single, 3 dependents</option>
+        <option value="K/0">K/0 — Married, 0 dependents</option>
+        <option value="K/1">K/1 — Married, 1 dependent</option>
+        <option value="K/2">K/2 — Married, 2 dependents</option>
+        <option value="K/3" selected>K/3 — Married, 3 dependents</option>
+      </select>
+      <div id="catBadge" class="category-badge">TER Category <b>—</b></div>
+    </div>
+
+    <div class="field">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:500;color:var(--ink);cursor:pointer;">
+        <input type="checkbox" id="sameAsGross" checked onchange="toggleSameAsGross()" style="width:auto;accent-color:var(--teal);">
+        Use Gross Income as BPJS wage base
+      </label>
+      <div class="hint">Recommended — BPJS Kesehatan/JHT/JP bases are auto-capped from Gross Income above. Uncheck only if your actual BPJS base differs (e.g. excludes overtime).</div>
+    </div>
+
+    <div id="bpjsBaseFields" style="display:none;">
+      <div class="row2">
+        <div class="field">
+          <label for="bpjsKesBase">BPJS Kesehatan wage base</label>
+          <input type="text" inputmode="numeric" id="bpjsKesBase" value="14.492.775" oninput="formatNumberInput(this)">
+        </div>
+        <div class="field">
+          <label for="jpBase">JP (Pensiun) wage base</label>
+          <input type="text" inputmode="numeric" id="jpBase" value="14.492.775" oninput="formatNumberInput(this)">
+        </div>
+      </div>
+      <div class="field">
+        <label for="jhtBase">JHT wage base</label>
+        <input type="text" inputmode="numeric" id="jhtBase" value="14.492.775" oninput="formatNumberInput(this)">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="jkkRisk">JKK Risk Group (employer only)</label>
+      <select id="jkkRisk" onchange="calc()">
+        <option value="0.0024">I — Very Low (0.24%)</option>
+        <option value="0.0054">II — Low (0.54%)</option>
+        <option value="0.0089">III — Medium (0.89%)</option>
+        <option value="0.0127">IV — High (1.27%)</option>
+        <option value="0.0174">V — Very High (1.74%)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="receipt" id="receipt">
+    <div class="perf"></div>
+    <div class="receipt-head">
+      <div class="title">Payslip Result</div>
+      <div class="method-stamp" id="methodStamp">Method: Gross</div>
+    </div>
+    <div class="receipt-body" id="receiptBody"></div>
+    <div class="receipt-foot" id="receiptFoot"></div>
+  </div>
+
+  <div class="employer-toggle">
+    <button onclick="toggleEmployer()">▾ Show / hide employer-side cost</button>
+  </div>
+  <div class="card" id="employerBlock">
+    <h2><span class="num">€</span>Employer-Side Cost (reference only)</h2>
+    <div id="employerLines"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">Σ</span>Annual Tax Estimate (Pasal 17)</h2>
+    <div id="annualLines"></div>
+    <div class="receipt-foot" style="padding:10px 0 0;" id="annualFoot"></div>
+  </div>
+
+  <footer class="disclaimer">
+    Figures use TER brackets (PP 58/2023 Lampiran A/B/C, effective 1 Jan 2024) applied to monthly gross income —
+    valid for Jan–Nov (or any non-final month). The December / final-month settlement requires the separate
+    Pasal 17 annual reconciliation, which this tool does not calculate. BPJS rates and wage caps are general
+    market figures — confirm current values with BPJS before using in production payroll.
+  </footer>
+</div>
+
+<script>
+// ---------- Reference data (from Indonesia_Payroll_Percentage_Reference.xlsx) ----------
+const TER_A = [
+[0,5400000,0],[5400001,5650000,0.0025],[5650001,5950000,0.005],[5950001,6300000,0.0075],
+[6300001,6750000,0.01],[6750001,7500000,0.0125],[7500001,8550000,0.015],[8550001,9650000,0.0175],
+[9650001,10050000,0.02],[10050001,10350000,0.0225],[10350001,10700000,0.025],[10700001,11050000,0.03],
+[11050001,11600000,0.035],[11600001,12500000,0.04],[12500001,13750000,0.05],[13750001,15100000,0.06],
+[15100001,16950000,0.07],[16950001,19750000,0.08],[19750001,24150000,0.09],[24150001,26450000,0.1],
+[26450001,28000000,0.11],[28000001,30050000,0.12],[30050001,32400000,0.13],[32400001,35400000,0.14],
+[35400001,39100000,0.15],[39100001,43850000,0.16],[43850001,47800000,0.17],[47800001,51400000,0.18],
+[51400001,56300000,0.19],[56300001,62200000,0.2],[62200001,68600000,0.21],[68600001,77500000,0.22],
+[77500001,89000000,0.23],[89000001,103000000,0.24],[103000001,125000000,0.25],[125000001,157000000,0.26],
+[157000001,206000000,0.27],[206000001,337000000,0.28],[337000001,454000000,0.29],[454000001,550000000,0.3],
+[550000001,695000000,0.31],[695000001,910000000,0.32],[910000001,1400000000,0.33],[1400000001,Infinity,0.34]
+];
+const TER_B = [
+[0,6200000,0],[6200001,6500000,0.0025],[6500001,6850000,0.005],[6850001,7300000,0.0075],
+[7300001,9200000,0.01],[9200001,10750000,0.015],[10750001,11250000,0.02],[11250001,11600000,0.025],
+[11600001,12600000,0.03],[12600001,13600000,0.04],[13600001,14950000,0.05],[14950001,16400000,0.06],
+[16400001,18450000,0.07],[18450001,21850000,0.08],[21850001,26000000,0.09],[26000001,27700000,0.1],
+[27700001,29350000,0.11],[29350001,31450000,0.12],[31450001,33950000,0.13],[33950001,37100000,0.14],
+[37100001,41100000,0.15],[41100001,45800000,0.16],[45800001,49500000,0.17],[49500001,53800000,0.18],
+[53800001,58500000,0.19],[58500001,64000000,0.2],[64000001,71000000,0.21],[71000001,80000000,0.22],
+[80000001,93000000,0.23],[93000001,109000000,0.24],[109000001,129000000,0.25],[129000001,163000000,0.26],
+[163000001,211000000,0.27],[211000001,374000000,0.28],[374000001,459000000,0.29],[459000001,555000000,0.3],
+[555000001,704000000,0.31],[704000001,957000000,0.32],[957000001,1405000000,0.33],[1405000001,Infinity,0.34]
+];
+const TER_C = [
+[0,6600000,0],[6600001,6950000,0.0025],[6950001,7350000,0.005],[7350001,7800000,0.0075],
+[7800001,8850000,0.01],[8850001,9800000,0.0125],[9800001,10950000,0.015],[10950001,11200000,0.0175],
+[11200001,12050000,0.02],[12050001,12950000,0.03],[12950001,14150000,0.04],[14150001,15550000,0.05],
+[15550001,17050000,0.06],[17050001,19500000,0.07],[19500001,22700000,0.08],[22700001,26600000,0.09],
+[26600001,28100000,0.1],[28100001,30100000,0.11],[30100001,32600000,0.12],[32600001,35400000,0.13],
+[35400001,38900000,0.14],[38900001,43000000,0.15],[43000001,47400000,0.16],[47400001,51200000,0.17],
+[51200001,55800000,0.18],[55800001,60400000,0.19],[60400001,66700000,0.2],[66700001,74500000,0.21],
+[74500001,83200000,0.22],[83200001,95600000,0.23],[95600001,110000000,0.24],[110000001,134000000,0.25],
+[134000001,169000000,0.26],[169000001,221000000,0.27],[221000001,390000000,0.28],[390000001,463000000,0.29],
+[463000001,561000000,0.3],[561000001,709000000,0.31],[709000001,965000000,0.32],[965000001,1419000000,0.33],
+[1419000001,Infinity,0.34]
+];
+const BPJS = {
+  kesEmp:0.01, kesEr:0.04, kesCap:12000000,
+  jhtEmp:0.02, jhtEr:0.037,
+  jkmEr:0.003,
+  jpEmp:0.01, jpEr:0.02, jpCap:11510000
+};
+const PTKP_TO_CAT = {
+  "TK/0":"A","TK/1":"A","K/0":"A",
+  "TK/2":"B","TK/3":"B","K/1":"B","K/2":"B",
+  "K/3":"C"
+};
+// Annual PTKP nominal (PMK 101/2016) — used only for the annual Pasal 17 estimate below
+const PTKP_ANNUAL = {
+  "TK/0":54000000, "TK/1":58500000, "TK/2":63000000, "TK/3":67500000,
+  "K/0":58500000, "K/1":63000000, "K/2":67500000, "K/3":72000000
+};
+// Pasal 17 progressive annual brackets, UU HPP 7/2021
+const PASAL17_BRACKETS = [
+  {cap:60000000, rate:0.05},
+  {cap:250000000, rate:0.15},
+  {cap:500000000, rate:0.25},
+  {cap:5000000000, rate:0.30},
+  {cap:Infinity, rate:0.35}
+];
+
+function fmt(n){
+  n = Math.round(n);
+  return "Rp " + n.toLocaleString('id-ID');
+}
+
+// ---- Number input formatting (dot as thousand separator, Indonesian style) ----
+function formatNumberInput(el){
+  let raw = el.value.replace(/\D/g,'');
+  raw = raw.replace(/^0+(?=\d)/,'');
+  el.value = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+  calc();
+}
+function getNum(id){
+  const raw = (document.getElementById(id).value || '').replace(/\D/g,'');
+  return raw === '' ? 0 : Number(raw);
+}
+
+function progressiveTax(pkp){
+  let tax = 0, prevCap = 0;
+  for(const b of PASAL17_BRACKETS){
+    if(pkp <= prevCap) break;
+    const taxableHere = Math.min(pkp, b.cap) - prevCap;
+    tax += taxableHere * b.rate;
+    prevCap = b.cap;
+  }
+  return tax;
+}
+
+function terRate(table, income){
+  for(const [lo,hi,rate] of table){
+    if(income >= lo && income <= hi) return rate;
+  }
+  return table[table.length-1][2];
+}
+function tableForCategory(cat){
+  if(cat==="A") return TER_A;
+  if(cat==="B") return TER_B;
+  return TER_C;
+}
+
+let currentMethod = 'gross';
+function setMethod(m){
+  currentMethod = m;
+  document.getElementById('btnGross').classList.toggle('active', m==='gross');
+  document.getElementById('btnGrossup').classList.toggle('active', m==='grossup');
+  document.getElementById('receipt').classList.toggle('grossup', m==='grossup');
+  calc();
+}
+
+function toggleEmployer(){
+  document.getElementById('employerBlock').classList.toggle('show');
+}
+
+function toggleSameAsGross(){
+  const same = document.getElementById('sameAsGross').checked;
+  const box = document.getElementById('bpjsBaseFields');
+  box.style.display = same ? 'none' : 'block';
+  if(!same){
+    // prefill override fields with current gross so the user edits from a sensible starting point
+    const grossFormatted = document.getElementById('gross').value;
+    ['bpjsKesBase','jpBase','jhtBase'].forEach(id => {
+      document.getElementById(id).value = grossFormatted;
+    });
+  }
+  calc();
+}
+
+function calc(){
+  const gross = getNum('gross');
+  const ptkp = document.getElementById('ptkp').value;
+  const cat = PTKP_TO_CAT[ptkp];
+  const table = tableForCategory(cat);
+  document.getElementById('catBadge').innerHTML = 'TER Category <b>'+cat+'</b> — PTKP '+ptkp;
+
+  const sameAsGross = document.getElementById('sameAsGross').checked;
+  const kesBase = sameAsGross ? gross : getNum('bpjsKesBase');
+  const jpBase = sameAsGross ? gross : getNum('jpBase');
+  const jhtBase = sameAsGross ? gross : getNum('jhtBase');
+  const jkkRate = parseFloat(document.getElementById('jkkRisk').value);
+
+  // BPJS employee deductions (same for both methods — always based on actual wage, not on tax allowance)
+  const kesEmp = Math.min(kesBase, BPJS.kesCap) * BPJS.kesEmp;
+  const jhtEmp = jhtBase * BPJS.jhtEmp;
+  const jpEmp = Math.min(jpBase, BPJS.jpCap) * BPJS.jpEmp;
+  const totalBpjsEmp = kesEmp + jhtEmp + jpEmp;
+
+  // Employer-side cost (reference)
+  const kesEr = Math.min(kesBase, BPJS.kesCap) * BPJS.kesEr;
+  const jhtEr = jhtBase * BPJS.jhtEr;
+  const jkkEr = jhtBase * jkkRate;
+  const jkmEr = jhtBase * BPJS.jkmEr;
+  const jpEr = Math.min(jpBase, BPJS.jpCap) * BPJS.jpEr;
+  const totalEr = kesEr + jhtEr + jkkEr + jkmEr + jpEr;
+
+  const body = document.getElementById('receiptBody');
+  const foot = document.getElementById('receiptFoot');
+  const stamp = document.getElementById('methodStamp');
+  let allowanceForEmployer = 0;
+
+  if(currentMethod === 'gross'){
+    stamp.textContent = 'Method: Gross — PPh 21 borne by employee';
+    const rate = terRate(table, gross);
+    const pph21 = gross * rate;
+    const takeHome = gross - pph21 - totalBpjsEmp;
+
+    body.innerHTML = `
+      <div class="line section">Income</div>
+      <div class="line"><span class="lbl">Gross Monthly Income</span><span class="val">${fmt(gross)}</span></div>
+      <div class="line section">Tax (TER, Category ${cat})</div>
+      <div class="line"><span class="lbl">TER rate applied</span><span class="val">${(rate*100).toFixed(2)}%</span></div>
+      <div class="line deduct"><span class="lbl">PPh 21 (Gross × TER)</span><span class="val">− ${fmt(pph21)}</span></div>
+      <div class="line section">BPJS Employee Deductions</div>
+      <div class="line deduct"><span class="lbl">BPJS Kesehatan (1%, cap ${fmt(BPJS.kesCap)})</span><span class="val">− ${fmt(kesEmp)}</span></div>
+      <div class="line deduct"><span class="lbl">JHT (2%)</span><span class="val">− ${fmt(jhtEmp)}</span></div>
+      <div class="line deduct"><span class="lbl">JP (1%, cap ${fmt(BPJS.jpCap)})</span><span class="val">− ${fmt(jpEmp)}</span></div>
+      <div class="line total"><span class="lbl">Take-Home Pay</span><span class="val">${fmt(takeHome)}</span></div>
+    `;
+    foot.innerHTML = `In the gross method, PPh 21 and BPJS employee contributions are both subtracted from the employee's stated gross income — the employee absorbs the full tax cost.`;
+
+  } else {
+    stamp.textContent = 'Method: Gross-Up — company pays a tax allowance';
+    // Iteratively solve: allowance = TER_rate(gross+allowance) * (gross+allowance)
+    let allowance = 0;
+    let rate = terRate(table, gross);
+    for(let i=0;i<60;i++){
+      const taxableGross = gross + allowance;
+      rate = terRate(table, taxableGross);
+      const newAllowance = taxableGross * rate;
+      if(Math.abs(newAllowance - allowance) < 1) { allowance = newAllowance; break; }
+      allowance = newAllowance;
+    }
+    const taxableGross = gross + allowance;
+    const pph21 = allowance; // by design, allowance is set equal to PPh21 owed
+    const takeHome = taxableGross - pph21 - totalBpjsEmp; // = gross - totalBpjsEmp
+    allowanceForEmployer = allowance;
+
+    body.innerHTML = `
+      <div class="line section">Income</div>
+      <div class="line"><span class="lbl">Gross Monthly Income</span><span class="val">${fmt(gross)}</span></div>
+      <div class="line add"><span class="lbl">Tunjangan Pajak (Tax Allowance)</span><span class="val">+ ${fmt(allowance)}</span></div>
+      <div class="line"><span class="lbl">Taxable Gross (Gross + Allowance)</span><span class="val">${fmt(taxableGross)}</span></div>
+      <div class="line section">Tax (TER, Category ${cat}, on Taxable Gross)</div>
+      <div class="line"><span class="lbl">TER rate applied</span><span class="val">${(rate*100).toFixed(2)}%</span></div>
+      <div class="line deduct"><span class="lbl">PPh 21 (Taxable Gross × TER)</span><span class="val">− ${fmt(pph21)}</span></div>
+      <div class="line section">BPJS Employee Deductions</div>
+      <div class="line deduct"><span class="lbl">BPJS Kesehatan (1%, cap ${fmt(BPJS.kesCap)})</span><span class="val">− ${fmt(kesEmp)}</span></div>
+      <div class="line deduct"><span class="lbl">JHT (2%)</span><span class="val">− ${fmt(jhtEmp)}</span></div>
+      <div class="line deduct"><span class="lbl">JP (1%, cap ${fmt(BPJS.jpCap)})</span><span class="val">− ${fmt(jpEmp)}</span></div>
+      <div class="line total"><span class="lbl">Take-Home Pay</span><span class="val">${fmt(takeHome)}</span></div>
+    `;
+    foot.innerHTML = `<div class="allowance-note">Gross-up logic: the tax allowance is solved so it exactly equals the PPh 21 owed on (Gross + Allowance) — found by re-checking the TER bracket until the allowance stops changing. The employee's take-home is therefore Gross minus BPJS only; the company absorbs PPh 21 as an added cost.</div>
+    This crosses a TER bracket boundary if Gross + Allowance lands in a higher bracket than Gross alone — the iteration above accounts for that automatically.`;
+  }
+
+  document.getElementById('employerLines').innerHTML = `
+    <div class="line"><span class="lbl">BPJS Kesehatan Employer (4%)</span><span class="val">${fmt(kesEr)}</span></div>
+    <div class="line"><span class="lbl">JHT Employer (3.7%)</span><span class="val">${fmt(jhtEr)}</span></div>
+    <div class="line"><span class="lbl">JKK Employer (risk-based)</span><span class="val">${fmt(jkkEr)}</span></div>
+    <div class="line"><span class="lbl">JKM Employer (0.3%)</span><span class="val">${fmt(jkmEr)}</span></div>
+    <div class="line"><span class="lbl">JP Employer (2%, cap ${fmt(BPJS.jpCap)})</span><span class="val">${fmt(jpEr)}</span></div>
+    <div class="line total"><span class="lbl">Total Employer BPJS Cost</span><span class="val">${fmt(totalEr)}</span></div>
+    ${currentMethod==='grossup' ? `
+    <div class="line" style="margin-top:6px;"><span class="lbl">+ PPh 21 Tax Allowance (Tunjangan Pajak)</span><span class="val">${fmt(allowanceForEmployer)}</span></div>
+    <div class="line total"><span class="lbl">Total Employer Cost (BPJS + Tax Allowance)</span><span class="val">${fmt(totalEr + allowanceForEmployer)}</span></div>
+    ` : ''}
+  `;
+
+  // ---------------- Annual Tax Estimate (Pasal 17) ----------------
+  // Independent of Gross vs Gross-Up: this is the employee's true annual liability,
+  // based on 12x the stated gross monthly income (no bonus/THR included).
+  const annualGross = gross * 12;
+  const biayaJabatan = Math.min(annualGross * 0.05, 6000000); // capped Rp500,000/month
+  const annualJhtEmp = jhtEmp * 12;
+  const annualJpEmp = jpEmp * 12;
+  const netAnnual = annualGross - biayaJabatan - annualJhtEmp - annualJpEmp;
+  const ptkpAnnual = PTKP_ANNUAL[ptkp];
+  const pkp = Math.max(0, Math.floor((netAnnual - ptkpAnnual) / 1000) * 1000);
+  const annualTax = progressiveTax(pkp);
+  const avgMonthlyTax = annualTax / 12;
+
+  document.getElementById('annualLines').innerHTML = `
+    <div class="line"><span class="lbl">Annual Gross Income (Gross × 12)</span><span class="val">${fmt(annualGross)}</span></div>
+    <div class="line deduct"><span class="lbl">Biaya Jabatan (5%, cap Rp 6.000.000/yr)</span><span class="val">− ${fmt(biayaJabatan)}</span></div>
+    <div class="line deduct"><span class="lbl">JHT Employee (2% × 12)</span><span class="val">− ${fmt(annualJhtEmp)}</span></div>
+    <div class="line deduct"><span class="lbl">JP Employee (1% × 12)</span><span class="val">− ${fmt(annualJpEmp)}</span></div>
+    <div class="line"><span class="lbl">Net Annual Income</span><span class="val">${fmt(netAnnual)}</span></div>
+    <div class="line deduct"><span class="lbl">PTKP (${ptkp})</span><span class="val">− ${fmt(ptkpAnnual)}</span></div>
+    <div class="line"><span class="lbl">Taxable Income / PKP</span><span class="val">${fmt(pkp)}</span></div>
+    <div class="line total"><span class="lbl">Total Annual Tax (Pasal 17)</span><span class="val">${fmt(annualTax)}</span></div>
+    <div class="line"><span class="lbl">≈ Average Monthly Tax Equivalent</span><span class="val">${fmt(avgMonthlyTax)}</span></div>
+  `;
+  document.getElementById('annualFoot').innerHTML =
+    `Estimate assumes the same gross income for all 12 months (no bonus/THR/irregular income). ` +
+    `Monthly payroll actually withholds tax using the TER method shown above; this annual figure is the ` +
+    `Pasal 17 amount used to true-up in December or at the final month of employment.`;
+}
+
+calc();
+</script>
+</body>
+</html>
